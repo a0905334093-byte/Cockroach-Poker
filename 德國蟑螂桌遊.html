@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>德國蟑螂桌遊</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Special+Elite&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFAF0;
+    --wood: #A0522D;
+    --wood-light: #C4835A;
+    --wood-dark: #7A3E1F;
+    --cream: #FFFFF0;
+    --log-bg: #A0522D;
+    --log-text: #FFFFF0;
+    --text: #A0522D;
+    --table-felt: #4a7c59;
+    --table-felt-dark: #3a5e44;
+    --border-sketch: 2px solid #A0522D;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Noto Serif TC', serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== SKETCH TEXTURE ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(160,82,45,0.04) 28px, rgba(160,82,45,0.04) 29px),
+      repeating-linear-gradient(90deg, transparent, transparent 28px, rgba(160,82,45,0.03) 28px, rgba(160,82,45,0.03) 29px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== RULES MODAL ===== */
+  #rules-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(80,40,10,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+
+  .modal-box {
+    background: var(--bg);
+    border: 3px solid var(--wood);
+    border-radius: 4px;
+    max-width: 560px;
+    width: 92%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 2rem;
+    position: relative;
+    box-shadow: 6px 6px 0 var(--wood-dark);
+  }
+
+  .modal-box::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px dashed rgba(160,82,45,0.3);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+
+  .modal-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--wood);
+    text-align: center;
+    margin-bottom: 1.2rem;
+    border-bottom: 2px solid var(--wood);
+    padding-bottom: 0.6rem;
+  }
+
+  .modal-section {
+    margin-bottom: 1rem;
+  }
+
+  .modal-section h3 {
+    font-family: 'Caveat', cursive;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--wood);
+    margin-bottom: 0.4rem;
+    border-left: 4px solid var(--wood);
+    padding-left: 0.5rem;
+  }
+
+  .modal-section p, .modal-section li {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--wood);
+  }
+
+  .modal-section ul { padding-left: 1.2rem; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 0.6rem 0;
+  }
+
+  .card-info {
+    border: 1.5px solid var(--wood);
+    border-radius: 3px;
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+
+  .card-info .cname { font-weight: 700; display: block; }
+  .card-info .cscore { color: var(--wood-dark); }
+
+  .start-btn {
+    display: block;
+    margin: 1.5rem auto 0;
+    padding: 0.7rem 2.5rem;
+    background: var(--wood);
+    color: var(--cream);
+    border: none;
+    border-radius: 3px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--wood-dark);
+    transition: all 0.15s;
+  }
+
+  .start-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--wood-dark);
+  }
+
+  /* ===== MAIN TABLE LAYOUT ===== */
+  #game-board {
+    position: relative;
+    width: 100vw;
+    min-height: 100vh;
+    display: grid;
+    grid-template-areas:
+      ". top ."
+      "left center right"
+      ". bottom .";
+    grid-template-columns: 260px 1fr 260px;
+    grid-template-rows: 240px 1fr 240px;
+    z-index: 1;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  /* ===== PLAYER PANELS ===== */
+  .player-panel {
+    border: 2.5px solid var(--wood);
+    background: var(--bg);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 3px 3px 0 rgba(160,82,45,0.25);
+    overflow: hidden;
+  }
+
+  /* top player is rotated */
+  #player-top { grid-area: top; flex-direction: row; align-items: stretch; }
+  #player-bottom { grid-area: bottom; flex-direction: row; align-items: stretch; }
+  #player-left { grid-area: left; }
+  #player-right { grid-area: right; }
+
+  .player-header {
+    background: var(--wood);
+    color: var(--cream);
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .player-ready-badge {
+    background: #4CAF50;
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    display: none;
+  }
+
+  .player-ready-badge.show { display: inline-block; }
+
+  /* Log area */
+  .log-area {
+    background: var(--log-bg);
+    color: var(--log-text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.78rem;
+    padding: 8px;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    line-height: 1.6;
+  }
+
+  .log-entry {
+    border-bottom: 1px solid rgba(255,255,240,0.15);
+    padding: 2px 0;
+  }
+
+  .log-entry .round-tag {
+    color: #FFD700;
+    font-weight: 700;
+    font-size: 0.7rem;
+  }
+
+  /* Cards tray */
+  .cards-tray {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    gap: 0;
+    min-height: 50px;
+    overflow-x: auto;
+    cursor: pointer;
+    border-top: 1.5px dashed rgba(160,82,45,0.3);
+    position: relative;
+  }
+
+  .cards-tray:hover { background: rgba(160,82,45,0.05); }
+
+  .mini-card {
+    width: 28px;
+    height: 40px;
+    border: 1.5px solid var(--wood);
+    border-radius: 3px;
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: var(--wood);
+    margin-left: -10px;
+    transition: transform 0.15s;
+    box-shadow: 1px 1px 0 rgba(160,82,45,0.3);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    flex-shrink: 0;
+  }
+
+  .mini-card:first-child { margin-left: 0; }
+  .cards-tray:hover .mini-card { margin-left: -6px; }
+
+  /* Score display */
+  .score-display {
+    padding: 6px 10px;
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: var(--wood);
+    border-top: 1px solid rgba(160,82,45,0.2);
+    text-align: right;
+  }
+
+  .score-display strong {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  /* Hover log tooltip */
+  .score-display {
+    position: relative;
+    cursor: default;
+  }
+
+  .my-log-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    width: 220px;
+    background: var(--log-bg);
+    color: var(--log-text);
+    font-size: 0.72rem;
+    padding: 8px;
+    border-radius: 3px;
+    border: 1.5px solid var(--wood-dark);
+    z-index: 50;
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 1.6;
+    text-align: left;
+    box-shadow: 3px 3px 0 rgba(80,40,10,0.3);
+  }
+
+  .score-display:hover .my-log-tooltip { display: block; }
+
+  /* ===== CENTER TABLE ===== */
+  #center-area {
+    grid-area: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    position: relative;
+  }
+
+  .table-felt {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1;
+    background: var(--table-felt);
+    border-radius: 50%;
+    border: 8px solid var(--wood-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 0 0 4px var(--wood), inset 0 0 30px rgba(0,0,0,0.2);
+  }
+
+  .table-felt::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.2);
+    pointer-events: none;
+  }
+
+  /* Deck in center */
+  .deck-stack {
+    position: relative;
+    width: 80px;
+    height: 110px;
+    cursor: pointer;
+  }
+
+  .deck-card {
+    position: absolute;
+    width: 72px;
+    height: 100px;
+    border: 2px solid var(--wood-dark);
+    border-radius: 4px;
+    background: var(--wood);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cream);
+    font-family: 'Caveat', cursive;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .deck-card:nth-child(3) { top: 0; left: 0; }
+  .deck-card:nth-child(2) { top: 3px; left: 4px; background: var(--wood-light); }
+  .deck-card:nth-child(1) { top: 6px; left: 8px; }
+
+  /* Revealed card in center */
+  .revealed-card {
+    width: 88px;
+    height: 120px;
+    border: 2.5px solid var(--wood-dark);
+    border-radius: 5px;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Caveat', cursive;
+    position: relative;
+    box-shadow: 3px 3px 0 rgba(80,40,10,0.3);
+  }
+
+  .revealed-card .insect-slot {
+    width: 56px;
+    height: 56px;
+    border: 2px dashed var(--wood);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: rgba(160,82,45,0.5);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .revealed-card .card-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--wood);
+  }
+
+  .revealed-card .card-pts {
+    font-size: 0.75rem;
+    color: var(--wood-light);
+  }
+
+  /* Table round info */
+  .round-info {
+    text-align: center;
+    font-family: 'Caveat', cursive;
+    color: rgba(255,255,255,0.85);
+    font-size: 1rem;
+    position: absolute;
+    bottom: 20px;
+  }
+
+  /* ===== ACTION PANEL ===== */
+  #action-panel {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg);
+    border: 2px solid var(--wood);
+    border-radius: 4px;
+    padding: 12px 16px;
+    box-shadow: 3px 3px 0 rgba(160,82,45,0.2);
+  }
+
+  .action-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--wood);
+    margin-bottom: 8px;
+    border-bottom: 1px dashed rgba(160,82,45,0.4);
+    padding-bottom: 4px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .sketch-btn {
+    padding: 6px 16px;
+    border: 2px solid var(--wood);
+    background: var(--bg);
+    color: var(--wood);
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 rgba(160,82,45,0.3);
+    transition: all 0.12s;
+  }
+
+  .sketch-btn:hover {
+    background: var(--wood);
+    color: var(--cream);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--wood-dark);
+  }
+
+  .sketch-btn.primary {
+    background: var(--wood);
+    color: var(--cream);
+  }
+
+  .sketch-btn.primary:hover {
+    background: var(--wood-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--wood-dark);
+  }
+
+  .sketch-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .qa-section {
+    margin-top: 10px;
+  }
+
+  .qa-row {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border: 1px solid rgba(160,82,45,0.3);
+    border-radius: 3px;
+    background: rgba(255,250,240,0.7);
+  }
+
+  .qa-row .q-label {
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--wood);
+  }
+
+  .qa-input {
+    width: 100%;
+    border: 1.5px solid var(--wood);
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    background: var(--cream);
+    color: var(--wood);
+    margin-top: 4px;
+  }
+
+  .qa-input:focus {
+    outline: none;
+    border-color: var(--wood-dark);
+  }
+
+  /* ===== CARD EXPAND MODAL ===== */
+  #card-expand-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(80,40,10,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 900;
+  }
+
+  #card-expand-modal.show { display: flex; }
+
+  .card-expand-box {
+    background: var(--bg);
+    border: 3px solid var(--wood);
+    border-radius: 4px;
+    padding: 1.5rem;
+    max-width: 480px;
+    width: 92%;
+    box-shadow: 6px 6px 0 var(--wood-dark);
+  }
+
+  .card-expand-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--wood);
+    border-bottom: 2px solid var(--wood);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+  }
+
+  .card-expand-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .exp-card {
+    width: 72px;
+    height: 100px;
+    border: 2px solid var(--wood);
+    border-radius: 4px;
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Caveat', cursive;
+    box-shadow: 2px 2px 0 rgba(160,82,45,0.25);
+  }
+
+  .exp-card .insect-slot-sm {
+    width: 40px;
+    height: 40px;
+    border: 1.5px dashed var(--wood);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.5rem;
+    color: rgba(160,82,45,0.5);
+    text-align: center;
+    margin-bottom: 3px;
+  }
+
+  .exp-card .ecname { font-size: 0.75rem; font-weight: 700; color: var(--wood); }
+  .exp-card .ecpts { font-size: 0.65rem; color: var(--wood-light); }
+
+  /* Undrawn deck on top of player panel */
+  .undrawn-deck {
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    gap: 4px;
+    border-bottom: 1px dashed rgba(160,82,45,0.3);
+    min-height: 36px;
+  }
+
+  .undrawn-label {
+    font-family: 'Caveat', cursive;
+    font-size: 0.8rem;
+    color: rgba(160,82,45,0.6);
+    flex-shrink: 0;
+  }
+
+  .undrawn-mini {
+    width: 18px;
+    height: 26px;
+    border: 1.5px solid rgba(160,82,45,0.4);
+    border-radius: 2px;
+    background: rgba(160,82,45,0.12);
+    flex-shrink: 0;
+  }
+
+  /* ===== PHASE INDICATOR ===== */
+  .phase-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-family: 'Caveat', cursive;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: var(--wood);
+    color: var(--cream);
+    margin-left: 8px;
+  }
+
+  /* Status messages */
+  .status-msg {
+    font-family: 'Caveat', cursive;
+    font-size: 0.9rem;
+    color: rgba(160,82,45,0.75);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* Highlight active player */
+  .player-panel.active-player {
+    border-color: #DAA520;
+    box-shadow: 0 0 0 3px rgba(218,165,32,0.4), 3px 3px 0 rgba(160,82,45,0.25);
+  }
+
+  .player-panel.active-player .player-header {
+    background: #8B6914;
+  }
+
+  /* Scrollbar styling */
+  .log-area::-webkit-scrollbar { width: 4px; }
+  .log-area::-webkit-scrollbar-track { background: rgba(255,255,240,0.1); }
+  .log-area::-webkit-scrollbar-thumb { background: rgba(255,255,240,0.4); border-radius: 2px; }
+
+  /* Horizontal panels for top/bottom */
+  #player-top .player-header,
+  #player-bottom .player-header {
+    writing-mode: horizontal-tb;
+    flex-shrink: 0;
+    min-width: 120px;
+  }
+
+  #player-top .log-area,
+  #player-bottom .log-area {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #player-top .cards-tray,
+  #player-bottom .cards-tray {
+    flex-direction: column;
+    flex-shrink: 0;
+    min-width: 50px;
+    border-top: none;
+    border-left: 1.5px dashed rgba(160,82,45,0.3);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  #player-top .mini-card,
+  #player-bottom .mini-card {
+    writing-mode: horizontal-tb;
+    margin-left: 0;
+    margin-top: -10px;
+    width: 38px;
+    height: 24px;
+  }
+
+  #player-top .mini-card:first-child,
+  #player-bottom .mini-card:first-child { margin-top: 0; }
+
+  #player-top .score-display,
+  #player-bottom .score-display {
+    flex-shrink: 0;
+    min-width: 80px;
+    text-align: center;
+    border-top: none;
+    border-left: 1px solid rgba(160,82,45,0.2);
+    writing-mode: horizontal-tb;
+  }
+
+  #player-top .my-log-tooltip {
+    bottom: auto;
+    top: calc(100% + 8px);
+    right: 0;
+  }
+
+  #player-bottom .my-log-tooltip {
+    bottom: calc(100% + 8px);
+  }
+
+  .undrawn-deck {
+    flex-direction: row;
+  }
+
+  /* top/bottom undrawn */
+  #player-top .undrawn-deck,
+  #player-bottom .undrawn-deck {
+    flex-direction: column;
+    border-bottom: none;
+    border-right: 1px dashed rgba(160,82,45,0.3);
+    min-width: 30px;
+    flex-shrink: 0;
+    justify-content: flex-start;
+    padding: 4px;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  #player-top .undrawn-label,
+  #player-bottom .undrawn-label {
+    writing-mode: vertical-rl;
+    font-size: 0.65rem;
+  }
+
+  /* Result display */
+  .result-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .result-badge.correct { background: #4CAF50; color: white; }
+  .result-badge.wrong { background: #e05252; color: white; }
+  .result-badge.neutral { background: var(--wood); color: var(--cream); }
+
+  /* Decorative corner marks (sketch style) */
+  .player-panel::after {
+    content: '✦';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: rgba(160,82,45,0.15);
+    font-size: 0.7rem;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== RULES MODAL ===== -->
+<div id="rules-modal">
+  <div class="modal-box">
+    <div class="modal-title">🪲 德國蟑螂桌遊</div>
+
+    <div class="modal-section">
+      <h3>遊戲目標</h3>
+      <p>透過說謊、提問與判斷，讓自己獲得最低積分。遊戲結束後，<strong>積分最低</strong>的玩家獲勝。</p>
+    </div>
+
+    <div class="modal-section">
+      <h3>卡牌資訊</h3>
+      <div class="card-grid">
+        <div class="card-info"><span class="cname">螞蟻</span><span class="cscore">1分 30%</span></div>
+        <div class="card-info"><span class="cname">蒼蠅</span><span class="cscore">1分 30%</span></div>
+        <div class="card-info"><span class="cname">蝴蝶</span><span class="cscore">1分 30%</span></div>
+        <div class="card-info"><span class="cname">毛毛蟲</span><span class="cscore">1分 30%</span></div>
+        <div class="card-info"><span class="cname">蟑螂</span><span class="cscore">2分 20%</span></div>
+        <div class="card-info"><span class="cname">糞金龜</span><span class="cscore">2分 20%</span></div>
+        <div class="card-info"><span class="cname">蜘蛛</span><span class="cscore">2分 20%</span></div>
+        <div class="card-info"><span class="cname">蜈蚣</span><span class="cscore">3分 15%</span></div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h3>遊戲流程</h3>
+      <ul>
+        <li>每位玩家輪流擔任<strong>描述者</strong>，下一位為<strong>猜測者</strong></li>
+        <li>描述者抽卡後選擇誠實或說謊描述</li>
+        <li>猜測者進行最多 3 次提問</li>
+        <li>猜測者選擇：<strong>相信</strong> 或 <strong>不相信</strong></li>
+        <li>猜對 → 卡牌給描述者；猜錯 → 卡牌給猜測者</li>
+        <li>其餘兩名玩家投票；不通過 → 積分強制歸描述者</li>
+      </ul>
+    </div>
+
+    <div class="modal-section">
+      <h3>勝利條件</h3>
+      <p>共 5 大回合（20 小回合），每位玩家擔任 5 次描述者。<br>遊戲結束後，<strong>積分最低者獲勝</strong>。</p>
+    </div>
+
+    <button class="start-btn" id="start-game-btn">開始遊戲</button>
+  </div>
+</div>
+
+<!-- ===== CARD EXPAND MODAL ===== -->
+<div id="card-expand-modal">
+  <div class="card-expand-box">
+    <div class="card-expand-title" id="expand-modal-title">玩家 X 的牌庫</div>
+    <div class="card-expand-grid" id="expand-card-grid"></div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="sketch-btn" onclick="closeCardExpand()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GAME BOARD ===== -->
+<div id="game-board">
+
+  <!-- TOP: Player 3 -->
+  <div class="player-panel" id="player-top">
+    <div class="undrawn-deck" id="undrawn-3">
+      <span class="undrawn-label">待抽</span>
+    </div>
+    <div class="player-header" id="header-3">
+      <span>玩家 3</span>
+      <span class="player-ready-badge" id="ready-3">準備好了</span>
+      <span class="phase-badge" id="phase-3" style="display:none"></span>
+    </div>
+    <div class="log-area" id="log-3"><span style="opacity:0.5;font-size:0.75rem;">等待遊戲開始…</span></div>
+    <div class="cards-tray" id="tray-3" onclick="openCardExpand(3)" title="點選展開牌庫"></div>
+    <div class="score-display" id="score-3">
+      分數：<strong>0</strong>
+      <div class="my-log-tooltip" id="mylog-3">尚無記錄</div>
+    </div>
+  </div>
+
+  <!-- LEFT: Player 2 -->
+  <div class="player-panel" id="player-left">
+    <div class="undrawn-deck" id="undrawn-2">
+      <span class="undrawn-label">待抽</span>
+    </div>
+    <div class="player-header" id="header-2">
+      <span>玩家 2</span>
+      <span class="player-ready-badge" id="ready-2">準備好了</span>
+      <span class="phase-badge" id="phase-2" style="display:none"></span>
+    </div>
+    <div class="log-area" id="log-2"><span style="opacity:0.5;font-size:0.75rem;">等待遊戲開始…</span></div>
+    <div class="cards-tray" id="tray-2" onclick="openCardExpand(2)" title="點選展開牌庫"></div>
+    <div class="score-display" id="score-2">
+      分數：<strong>0</strong>
+      <div class="my-log-tooltip" id="mylog-2">尚無記錄</div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center-area">
+    <div class="table-felt" id="table-felt">
+      <div class="deck-stack" id="deck-stack" title="抽取卡牌">
+        <div class="deck-card"></div>
+        <div class="deck-card"></div>
+        <div class="deck-card">🃏<br>抽牌</div>
+      </div>
+      <div class="revealed-card" id="revealed-card" style="display:none">
+        <div class="insect-slot" id="revealed-insect-slot">
+          ← 上傳<br>昆蟲圖片
+        </div>
+        <div class="card-name" id="revealed-name">—</div>
+        <div class="card-pts" id="revealed-pts">— 分</div>
+      </div>
+      <div class="round-info" id="round-info">回合 0 / 20</div>
+    </div>
+
+    <div id="action-panel">
+      <div class="action-title" id="action-title">🎲 等待開始</div>
+      <div id="action-body">
+        <p style="font-size:0.85rem;color:rgba(160,82,45,0.7);">請按上方「開始遊戲」進行第一回合。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Player 4 -->
+  <div class="player-panel" id="player-right">
+    <div class="undrawn-deck" id="undrawn-4">
+      <span class="undrawn-label">待抽</span>
+    </div>
+    <div class="player-header" id="header-4">
+      <span>玩家 4</span>
+      <span class="player-ready-badge" id="ready-4">準備好了</span>
+      <span class="phase-badge" id="phase-4" style="display:none"></span>
+    </div>
+    <div class="log-area" id="log-4"><span style="opacity:0.5;font-size:0.75rem;">等待遊戲開始…</span></div>
+    <div class="cards-tray" id="tray-4" onclick="openCardExpand(4)" title="點選展開牌庫"></div>
+    <div class="score-display" id="score-4">
+      分數：<strong>0</strong>
+      <div class="my-log-tooltip" id="mylog-4">尚無記錄</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: Player 1 -->
+  <div class="player-panel" id="player-bottom">
+    <div class="undrawn-deck" id="undrawn-1">
+      <span class="undrawn-label">待抽</span>
+    </div>
+    <div class="player-header" id="header-1">
+      <span>玩家 1</span>
+      <span class="player-ready-badge" id="ready-1">準備好了</span>
+      <span class="phase-badge" id="phase-1" style="display:none"></span>
+    </div>
+    <div class="log-area" id="log-1"><span style="opacity:0.5;font-size:0.75rem;">等待遊戲開始…</span></div>
+    <div class="cards-tray" id="tray-1" onclick="openCardExpand(1)" title="點選展開牌庫"></div>
+    <div class="score-display" id="score-1">
+      分數：<strong>0</strong>
+      <div class="my-log-tooltip" id="mylog-1">尚無記錄</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA =====
+const CARD_TYPES = {
+  "螞蟻":1,"蟑螂":2,"蒼蠅":1,"糞金龜":2,"蜈蚣":3,"蝴蝶":1,"蜘蛛":2,"毛毛蟲":1
+};
+const CARD_WEIGHTS = {
+  "螞蟻":30,"蟑螂":20,"蒼蠅":30,"糞金龜":20,"蜈蚣":15,"蝴蝶":30,"蜘蛛":20,"毛毛蟲":30
+};
+const CARD_LIST = Object.keys(CARD_TYPES);
+
+const state = {
+  players: [
+    {pid:1, cards:[], myLog:[]},
+    {pid:2, cards:[], myLog:[]},
+    {pid:3, cards:[], myLog:[]},
+    {pid:4, cards:[], myLog:[]}
+  ],
+  roundNum: 0,
+  phase: 'idle',
+  currentCard: null,
+  currentClaim: null,
+  isHonest: null,
+  describerIdx: -1,
+  guesserIdx: -1,
+  qaLog: [],
+  currentQA: 0,
+  votes: [],
+  tempCardOwner: null
+};
+
+// ===== HELPERS =====
+function drawCard() {
+  const cards = Object.keys(CARD_WEIGHTS);
+  const weights = Object.values(CARD_WEIGHTS);
+  const total = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for(let i=0;i<cards.length;i++){
+    r -= weights[i];
+    if(r<=0) return cards[i];
+  }
+  return cards[cards.length-1];
+}
+
+function playerScore(p) {
+  return p.cards.reduce((s,c)=>s+CARD_TYPES[c],0);
+}
+
+function getRoundPlayers(roundNum) {
+  const bigRound = Math.ceil(roundNum/4);
+  const turn = ((roundNum-1)%4)+1;
+  const describerIdx = turn-1;
+  const guesserIdx = turn%4;
+  return {describerIdx, guesserIdx, bigRound, turn};
+}
+
+// ===== UI UPDATES =====
+function updateScores() {
+  state.players.forEach(p => {
+    const el = document.getElementById('score-'+p.pid);
+    const score = playerScore(p);
+    el.innerHTML = `分數：<strong>${score}</strong>
+      <div class="my-log-tooltip" id="mylog-${p.pid}">${p.myLog.length ? p.myLog.join('<br>') : '尚無記錄'}</div>`;
+    updateTray(p.pid);
+    updateUndrawn(p.pid);
+  });
+}
+
+function updateTray(pid) {
+  const p = state.players[pid-1];
+  const tray = document.getElementById('tray-'+pid);
+  tray.innerHTML = '';
+  p.cards.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'mini-card';
+    el.textContent = c.substring(0,2);
+    tray.appendChild(el);
+  });
+  if(!p.cards.length) {
+    tray.innerHTML = '<span style="font-size:0.65rem;color:rgba(160,82,45,0.4);padding:4px;">無牌</span>';
+  }
+}
+
+function updateUndrawn(pid) {
+  const remaining = 20 - state.roundNum;
+  const deck = document.getElementById('undrawn-'+pid);
+  const label = deck.querySelector('.undrawn-label');
+  deck.innerHTML = '';
+  deck.appendChild(label);
+  const show = Math.min(Math.max(remaining,0), 5);
+  for(let i=0;i<show;i++) {
+    const m = document.createElement('div');
+    m.className = 'undrawn-mini';
+    deck.appendChild(m);
+  }
+}
+
+function addLog(pid, msg) {
+  const log = document.getElementById('log-'+pid);
+  if(log.querySelector('span')) log.innerHTML = '';
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const tag = document.createElement('span');
+  tag.className = 'round-tag';
+  tag.textContent = `[R${state.roundNum}] `;
+  entry.appendChild(tag);
+  entry.appendChild(document.createTextNode(msg));
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+}
+
+function addMyLog(pid, msg) {
+  state.players[pid-1].myLog.unshift(`[R${state.roundNum}] ${msg}`);
+}
+
+function setPhase(pid, text) {
+  const el = document.getElementById('phase-'+pid);
+  if(text) { el.textContent = text; el.style.display='inline-block'; }
+  else { el.style.display='none'; }
+}
+
+function clearAllPhases() {
+  [1,2,3,4].forEach(i => setPhase(i,''));
+}
+
+function highlightActive(pid) {
+  [1,2,3,4].forEach(i => {
+    const panel = document.getElementById(['player-bottom','player-left','player-top','player-right'][i-1]);
+    panel.classList.toggle('active-player', i===pid);
+  });
+}
+
+function getPanel(pid) {
+  return ['player-bottom','player-left','player-top','player-right'][pid-1];
+}
+
+function setRevealedCard(name, show) {
+  const rc = document.getElementById('revealed-card');
+  const ds = document.getElementById('deck-stack');
+  if(show) {
+    rc.style.display='flex';
+    ds.style.display='none';
+    document.getElementById('revealed-name').textContent = name;
+    document.getElementById('revealed-pts').textContent = CARD_TYPES[name]+'分';
+    document.getElementById('revealed-insect-slot').innerHTML = '← 上傳<br>'+name+'<br>圖片';
+  } else {
+    rc.style.display='none';
+    ds.style.display='block';
+  }
+}
+
+function updateRoundInfo() {
+  document.getElementById('round-info').textContent = `回合 ${state.roundNum} / 20`;
+}
+
+// ===== GAME START =====
+document.getElementById('start-game-btn').addEventListener('click', () => {
+  document.getElementById('rules-modal').style.display='none';
+  [1,2,3,4].forEach(i => {
+    document.getElementById('ready-'+i).classList.add('show');
+  });
+  setTimeout(()=>{
+    [1,2,3,4].forEach(i => {
+      document.getElementById('log-'+i).innerHTML = '';
+      addLog(i,'遊戲開始！');
+    });
+    nextRound();
+  }, 800);
+});
+
+// ===== ROUND LOGIC =====
+function nextRound() {
+  state.roundNum++;
+  if(state.roundNum > 20) { endGame(); return; }
+  const {describerIdx, guesserIdx, bigRound, turn} = getRoundPlayers(state.roundNum);
+  state.describerIdx = describerIdx;
+  state.guesserIdx = guesserIdx;
+  state.qaLog = [];
+  state.currentQA = 0;
+  state.votes = [];
+  state.tempCardOwner = null;
+
+  const dp = state.players[describerIdx];
+  const gp = state.players[guesserIdx];
+
+  updateRoundInfo();
+  clearAllPhases();
+  setPhase(dp.pid, '描述者');
+  setPhase(gp.pid, '猜測者');
+  highlightActive(dp.pid);
+
+  setRevealedCard('', false);
+  updateScores();
+
+  // Broad log
+  [1,2,3,4].forEach(i=>{
+    addLog(i, `第${bigRound}大回合 第${turn}小回合 — 描述者:玩家${dp.pid} 猜測者:玩家${gp.pid}`);
+  });
+
+  phaseDrawCard();
+}
+
+// ===== PHASE: DRAW CARD =====
+function phaseDrawCard() {
+  const dp = state.players[state.describerIdx];
+  document.getElementById('action-title').textContent = `玩家${dp.pid} — 抽取卡牌`;
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-size:0.85rem;color:rgba(160,82,45,0.7);">請玩家 <strong>${dp.pid}</strong> 點擊桌面中央的牌堆抽取卡牌。</p>
+    <div class="btn-row"><button class="sketch-btn primary" onclick="doDrawCard()">抽牌</button></div>
+  `;
+}
+
+function doDrawCard() {
+  const card = drawCard();
+  state.currentCard = card;
+  setRevealedCard(card, true);
+  const dp = state.players[state.describerIdx];
+  addLog(dp.pid, `【描述者】抽到卡牌（僅自己可見）`);
+  phaseChooseHonesty();
+}
+
+// ===== PHASE: HONESTY CHOICE =====
+function phaseChooseHonesty() {
+  const dp = state.players[state.describerIdx];
+  document.getElementById('action-title').textContent = `玩家${dp.pid} — 選擇誠實或說謊`;
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-size:0.85rem;color:rgba(160,82,45,0.7);">抽到的牌（僅玩家${dp.pid}可見）：<strong>${state.currentCard}</strong></p>
+    <p style="font-size:0.8rem;margin-top:4px;">請選擇你的描述方式：</p>
+    <div class="btn-row">
+      <button class="sketch-btn primary" onclick="chooseHonesty(true)">誠實描述</button>
+      <button class="sketch-btn" onclick="chooseHonesty(false)">說謊描述</button>
+    </div>
+  `;
+}
+
+function chooseHonesty(honest) {
+  state.isHonest = honest;
+  const dp = state.players[state.describerIdx];
+  if(honest) {
+    state.currentClaim = state.currentCard;
+  } else {
+    const fakes = CARD_LIST.filter(c=>c!==state.currentCard);
+    state.currentClaim = fakes[Math.floor(Math.random()*fakes.length)];
+  }
+  addLog(dp.pid, `${honest?'誠實':'說謊'} → 宣稱：「這是${state.currentClaim}」`);
+  // Tell everyone
+  [1,2,3,4].forEach(i=>{
+    if(i!==dp.pid) addLog(i, `玩家${dp.pid} 說：「這是 ${state.currentClaim}」`);
+  });
+  setRevealedCard(state.currentClaim, true);
+  phaseQA(1);
+}
+
+// ===== PHASE: QA =====
+function phaseQA(qNum) {
+  if(qNum > 3) { phaseGuess(); return; }
+  state.currentQA = qNum;
+  const dp = state.players[state.describerIdx];
+  const gp = state.players[state.guesserIdx];
+  document.getElementById('action-title').textContent = `第${qNum}次提問 — 玩家${gp.pid} 問 玩家${dp.pid}`;
+  document.getElementById('action-body').innerHTML = `
+    <div class="qa-section">
+      <div class="qa-row">
+        <div class="q-label">問題（15字內）：</div>
+        <input class="qa-input" id="q-input" maxlength="15" placeholder="請玩家${gp.pid}輸入問題…">
+      </div>
+      <div class="qa-row" id="answer-row" style="display:none">
+        <div class="q-label">回答：</div>
+        <input class="qa-input" id="a-input" placeholder="請玩家${dp.pid}輸入回答…">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="sketch-btn" id="submit-q-btn" onclick="submitQuestion()">提交問題</button>
+      <button class="sketch-btn primary" id="submit-a-btn" onclick="submitAnswer()" style="display:none">提交回答</button>
+      <button class="sketch-btn" id="skip-btn" onclick="phaseQA(${qNum+1})">跳過提問</button>
+    </div>
+    <div class="status-msg" id="qa-status"></div>
+  `;
+}
+
+function submitQuestion() {
+  const q = document.getElementById('q-input').value.trim();
+  if(!q) { document.getElementById('qa-status').textContent='請輸入問題'; return; }
+  if(q.length>15) { document.getElementById('qa-status').textContent='問題超過15字'; return; }
+  document.getElementById('q-input').disabled=true;
+  document.getElementById('submit-q-btn').style.display='none';
+  document.getElementById('answer-row').style.display='block';
+  document.getElementById('submit-a-btn').style.display='inline-block';
+  document.getElementById('qa-status').textContent='等待描述者回答…';
+}
+
+function submitAnswer() {
+  const q = document.getElementById('q-input').value.trim();
+  const a = document.getElementById('a-input').value.trim();
+  if(!a) { document.getElementById('qa-status').textContent='請輸入回答'; return; }
+  state.qaLog.push({q,a});
+  const dp = state.players[state.describerIdx];
+  const gp = state.players[state.guesserIdx];
+  [1,2,3,4].forEach(i=>{
+    addLog(i, `Q${state.currentQA}(${gp.pid}→${dp.pid})：${q} ／ A：${a}`);
+  });
+  phaseQA(state.currentQA+1);
+}
+
+// ===== PHASE: GUESS =====
+function phaseGuess() {
+  const gp = state.players[state.guesserIdx];
+  highlightActive(gp.pid);
+  document.getElementById('action-title').textContent = `玩家${gp.pid} — 判斷`;
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-size:0.85rem;color:rgba(160,82,45,0.7);">描述者說：「這是 <strong>${state.currentClaim}</strong>」</p>
+    <p style="font-size:0.8rem;margin-top:4px;">玩家${gp.pid}，你的選擇：</p>
+    <div class="btn-row">
+      <button class="sketch-btn primary" onclick="makeGuess('believe')">相信</button>
+      <button class="sketch-btn" onclick="makeGuess('doubt')">不相信</button>
+    </div>
+  `;
+}
+
+function makeGuess(choice) {
+  const dp = state.players[state.describerIdx];
+  const gp = state.players[state.guesserIdx];
+  const isCorrect = (choice==='believe') === (state.currentClaim===state.currentCard);
+  const card = state.currentCard;
+
+  let resultMsg, cardOwnerPid;
+  if(isCorrect) {
+    resultMsg = '✅ 猜測正確！卡牌給描述者。';
+    cardOwnerPid = dp.pid;
+  } else {
+    resultMsg = '❌ 猜測錯誤！卡牌給猜測者。';
+    cardOwnerPid = gp.pid;
+  }
+
+  state.tempCardOwner = cardOwnerPid;
+
+  [1,2,3,4].forEach(i=>{
+    addLog(i, `猜測結果：${choice==='believe'?'相信':'不相信'} → 真實：${card}(${state.isHonest?'誠實':'說謊'}) → ${resultMsg}`);
+  });
+
+  addMyLog(dp.pid, `描述${state.isHonest?'誠實':'說謊'}(${card}) → 猜測者${choice==='believe'?'相信':'不相信'} → ${isCorrect?'正確':'錯誤'} → 卡牌${isCorrect?'歸我':'給猜測者'}${CARD_TYPES[card]}分`);
+  addMyLog(gp.pid, `猜測${choice==='believe'?'相信':'不相信'}(宣稱:${state.currentClaim}) → ${isCorrect?'猜對':'猜錯'} → 卡牌${isCorrect?'給描述者':'歸我'}${CARD_TYPES[card]}分`);
+
+  phaseVote(cardOwnerPid);
+}
+
+// ===== PHASE: VOTE =====
+function phaseVote(tempOwnerPid) {
+  const dp = state.players[state.describerIdx];
+  const gp = state.players[state.guesserIdx];
+  const voters = state.players.filter(p=>p.pid!==dp.pid && p.pid!==gp.pid);
+  state.votes = [];
+
+  document.getElementById('action-title').textContent = `投票階段 — 玩家${voters.map(p=>p.pid).join('、')}`;
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-size:0.82rem;color:rgba(160,82,45,0.7);margin-bottom:8px;">玩家${voters.map(p=>p.pid).join('、')} 請投票：</p>
+    ${voters.map(p=>`
+    <div class="qa-row">
+      <div class="q-label">玩家${p.pid} 投票：</div>
+      <div class="btn-row">
+        <button class="sketch-btn" id="vote-${p.pid}-pass" onclick="castVote(${p.pid},'pass')">通過</button>
+        <button class="sketch-btn" id="vote-${p.pid}-reject" onclick="castVote(${p.pid},'reject')">不通過</button>
+      </div>
+    </div>`).join('')}
+    <div class="status-msg" id="vote-status">等待所有玩家投票…</div>
+  `;
+}
+
+function castVote(pid, vote) {
+  document.getElementById('vote-'+pid+'-pass').disabled = true;
+  document.getElementById('vote-'+pid+'-reject').disabled = true;
+  state.votes.push({pid, vote});
+
+  const dp = state.players[state.describerIdx];
+  const gp = state.players[state.guesserIdx];
+  const voters = state.players.filter(p=>p.pid!==dp.pid && p.pid!==gp.pid);
+
+  addLog(pid, `投票：${vote==='pass'?'通過':'不通過'}`);
+
+  if(state.votes.length === voters.length) {
+    resolveVote();
+  } else {
+    document.getElementById('vote-status').textContent=`已投 ${state.votes.length}/${voters.length}`;
+  }
+}
+
+function resolveVote() {
+  const rejected = state.votes.some(v=>v.vote==='reject');
+  const dp = state.players[state.describerIdx];
+  const card = state.currentCard;
+
+  if(rejected) {
+    [1,2,3,4].forEach(i=>{
+      addLog(i, `❌ 投票未通過！卡牌積分強制歸玩家${dp.pid}`);
+    });
+    addMyLog(dp.pid, `投票未通過 → 強制得到 ${card}(${CARD_TYPES[card]}分)`);
+    dp.cards.push(card);
+  } else {
+    [1,2,3,4].forEach(i=>{
+      addLog(i, `✅ 投票通過！進入下一回合`);
+    });
+    state.players[state.tempCardOwner-1].cards.push(card);
+    addMyLog(state.tempCardOwner, `得到 ${card}(${CARD_TYPES[card]}分)`);
+  }
+
+  updateScores();
+
+  document.getElementById('action-title').textContent = '回合結束';
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-size:0.85rem;color:rgba(160,82,45,0.7);">投票${rejected?'未通過':'通過'}。${rejected?`卡牌歸玩家${dp.pid}`:`卡牌歸玩家${state.tempCardOwner}`}</p>
+    <div class="btn-row"><button class="sketch-btn primary" onclick="nextRound()" ${state.roundNum>=20?'disabled':''}>下一回合</button></div>
+    ${state.roundNum>=20?'<button class="sketch-btn" onclick="endGame()" style="margin-top:6px;">查看最終結果</button>':''}
+  `;
+
+  if(state.roundNum>=20) {
+    setTimeout(endGame, 300);
+  }
+}
+
+// ===== END GAME =====
+function endGame() {
+  clearAllPhases();
+  highlightActive(-1);
+  setRevealedCard('',false);
+
+  const sorted = [...state.players].sort((a,b)=>playerScore(a)-playerScore(b));
+  const winner = sorted[0];
+
+  document.getElementById('action-title').textContent = '🏆 遊戲結束！';
+  document.getElementById('action-body').innerHTML = `
+    <p style="font-family:Caveat,cursive;font-size:1.2rem;font-weight:700;color:var(--wood);margin-bottom:10px;">獲勝者：玩家${winner.pid}（${playerScore(winner)}分）</p>
+    <div style="font-size:0.85rem;">
+    ${sorted.map((p,i)=>`<div style="padding:3px 0;border-bottom:1px dashed rgba(160,82,45,0.2);">
+      ${i===0?'🥇':i===1?'🥈':i===2?'🥉':'  '} <strong>玩家${p.pid}</strong>：${playerScore(p)}分（${p.cards.length}張）
+    </div>`).join('')}
+    </div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="sketch-btn primary" onclick="location.reload()">重新開始</button>
+    </div>
+  `;
+  document.getElementById('round-info').textContent = '遊戲結束';
+
+  [1,2,3,4].forEach(i=>{
+    addLog(i, `遊戲結束！獲勝：玩家${winner.pid}（${playerScore(winner)}分）`);
+  });
+}
+
+// ===== CARD EXPAND =====
+function openCardExpand(pid) {
+  const p = state.players[pid-1];
+  document.getElementById('expand-modal-title').textContent = `玩家${pid} 的牌庫（${playerScore(p)}分）`;
+  const grid = document.getElementById('expand-card-grid');
+  grid.innerHTML = '';
+  if(!p.cards.length) {
+    grid.innerHTML = '<p style="font-size:0.85rem;color:rgba(160,82,45,0.6);">尚未持有任何卡牌</p>';
+  } else {
+    const count = {};
+    p.cards.forEach(c=>{ count[c]=(count[c]||0)+1; });
+    Object.entries(count).forEach(([name, n])=>{
+      for(let i=0;i<n;i++){
+        const card = document.createElement('div');
+        card.className = 'exp-card';
+        card.innerHTML = `
+          <div class="insect-slot-sm">← 上傳<br>${name}<br>圖片</div>
+          <div class="ecname">${name}</div>
+          <div class="ecpts">${CARD_TYPES[name]}分</div>
+        `;
+        grid.appendChild(card);
+      }
+    });
+  }
+  document.getElementById('card-expand-modal').classList.add('show');
+}
+
+function closeCardExpand() {
+  document.getElementById('card-expand-modal').classList.remove('show');
+}
+
+// Init
+updateScores();
+</script>
+</body>
+</html>
