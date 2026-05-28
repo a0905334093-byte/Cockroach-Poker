@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>吹牛大王 | 昆蟲卡牌</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="entryScreen" class="entry-shell" aria-labelledby="entryTitle">
+    <div class="entry-panel">
+      <img class="entry-mark" src="assets/insect-card-mark.svg" alt="">
+      <p class="eyebrow">昆蟲推理卡牌遊戲</p>
+      <h1 id="entryTitle">吹牛大王</h1>
+      <label class="field">
+        <span>你的名稱</span>
+        <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="輸入名稱">
+      </label>
+      <div class="entry-actions">
+        <button id="createBtn" type="button">建立房間</button>
+        <div class="join-row">
+          <input id="roomInput" maxlength="5" autocomplete="off" placeholder="房號">
+          <button id="joinBtn" class="secondary" type="button">加入</button>
+        </div>
+      </div>
+      <p id="entryError" class="error-text" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main id="gameScreen" class="app-shell hidden">
+    <section class="play-area" aria-labelledby="gameTitle">
+      <header class="topbar">
+        <img class="game-mark" src="assets/insect-card-mark.svg" alt="">
+        <div class="title-group">
+          <p class="eyebrow">昆蟲推理卡牌遊戲</p>
+          <h1 id="gameTitle">吹牛大王</h1>
+          <div class="room-meta">
+            <strong id="roomCode"></strong>
+            <span id="identityText"></span>
+          </div>
+        </div>
+        <button id="leaveBtn" class="icon-text danger" type="button">離開</button>
+      </header>
+
+      <section class="round-panel">
+        <div class="round-meter">
+          <span id="roundText">等待開始</span>
+          <div class="meter"><span id="roundBar"></span></div>
+        </div>
+        <div class="roles">
+          <div>
+            <span>描述者</span>
+            <strong id="describerText">-</strong>
+          </div>
+          <div>
+            <span>判斷者</span>
+            <strong id="guesserText">-</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-zone">
+        <div class="card-stage" aria-live="polite">
+          <div id="cardFace" class="insect-card hidden-card">
+            <span id="cardEmoji">?</span>
+            <strong id="cardName">隱藏卡牌</strong>
+            <small id="cardHint">只有本回合描述者能看到抽到的真實卡。</small>
+          </div>
+          <div class="claim-strip">
+            <span>目前宣稱</span>
+            <strong id="claimText">尚未宣稱</strong>
+          </div>
+        </div>
+
+        <div class="action-panel">
+          <h2 id="phaseTitle">等待玩家</h2>
+          <p id="phaseHelp"></p>
+          <div id="actions" class="actions"></div>
+          <p id="resultText" class="result-text" aria-live="polite"></p>
+          <p id="actionError" class="error-text" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="reference">
+        <h2>昆蟲牌庫</h2>
+        <div id="cardReference" class="card-reference"></div>
+      </section>
+    </section>
+
+    <aside class="scoreboard" aria-labelledby="scoreTitle">
+      <h2 id="scoreTitle">房間玩家</h2>
+      <div id="players" class="players"></div>
+      <h2>公開紀錄</h2>
+      <ol id="logList" class="log-list"></ol>
+    </aside>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
